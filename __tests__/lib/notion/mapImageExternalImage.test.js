@@ -47,6 +47,41 @@ describe('mapImgUrl 外链图片', () => {
     expect(ret).not.toContain(hotlinkBlockedUrl)
   })
 
+  it('白名单图床直接返回原图地址，不走 Notion 中转', () => {
+    const originalDirectHosts = process.env.NEXT_PUBLIC_DIRECT_IMAGE_HOSTS
+    process.env.NEXT_PUBLIC_DIRECT_IMAGE_HOSTS = ' https://images.example.com, '
+
+    try {
+      jest.isolateModules(() => {
+        const {
+          mapImgUrl: mapWithDirectHost
+        } = require('@/lib/db/notion/mapImage')
+        const directUrl = 'https://images.example.com/photo.jpg'
+        const image = mapWithDirectHost(
+          directUrl,
+          imageBlock('direct-image'),
+          'block',
+          false
+        )
+        const bookmark = mapWithDirectHost(
+          directUrl,
+          { ...imageBlock('direct-bookmark'), type: 'bookmark' },
+          'block',
+          false
+        )
+
+        expect(image).toBe(`${directUrl}?t=direct-image`)
+        expect(bookmark).toBe(`${directUrl}?t=direct-bookmark`)
+      })
+    } finally {
+      if (originalDirectHosts === undefined) {
+        delete process.env.NEXT_PUBLIC_DIRECT_IMAGE_HOSTS
+      } else {
+        process.env.NEXT_PUBLIC_DIRECT_IMAGE_HOSTS = originalDirectHosts
+      }
+    }
+  })
+
   it('page 类型封面的外链图同样走中转', () => {
     const block = {
       type: 'page',
