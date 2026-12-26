@@ -125,7 +125,11 @@ function generateLocalesSitemap(link, allPages, locale) {
 
         return {
           loc,
-          lastmod: toSitemapDateString(post?.publishDay, dateNow),
+          // lastmod 用「最后编辑时间」而非发布日期，Google 才会重新抓取已更新文章
+          lastmod: toSitemapDateString(
+            post?.lastEditedDate || post?.publishDay || post?.date,
+            dateNow
+          ),
           changefreq: 'daily',
           priority: '0.7'
         }
