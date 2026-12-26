@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useRouter } from 'next/router'
 import { siteConfig } from '@/lib/config'
 
 // 过滤 <a> 标签不能识别的 props
@@ -31,8 +32,9 @@ const filterLinkProps = props => {
   return rest
 }
 
-const SmartLink = ({ href, children, ...rest }) => {
+const SmartLink = ({ href, children, prefetch = false, onMouseEnter, ...rest }) => {
   const LINK = siteConfig('LINK')
+  const router = useRouter()
 
   // 获取 URL 字符串用于判断是否是外链
   let urlString = ''
@@ -100,6 +102,7 @@ const SmartLink = ({ href, children, ...rest }) => {
         href={externalUrl}
         target='_blank'
         rel='noopener noreferrer'
+        onMouseEnter={onMouseEnter}
         {...filterDOMProps(rest)}>
         {children}
       </a>
@@ -112,8 +115,25 @@ const SmartLink = ({ href, children, ...rest }) => {
       ? mergePreservedQueryForStringHref(href)
       : mergePreservedQueryForObjectHref(href)
 
+  // 默认不做视口自动预取（避免首屏并发拉取大量 _next/data 与重复 chunk）；
+  // 鼠标悬停时再预取实际跳转地址，保留点击导航的流畅度。调用方可显式传入 prefetch 覆盖。
+  const handleMouseEnter = event => {
+    if (typeof onMouseEnter === 'function') onMouseEnter(event)
+    if (!prefetch && router?.prefetch) {
+      try {
+        router.prefetch(mergedHref)
+      } catch (e) {
+        // 预取失败不影响导航
+      }
+    }
+  }
+
   return (
-    <Link href={mergedHref} {...filterLinkProps(rest)}>
+    <Link
+      href={mergedHref}
+      prefetch={prefetch}
+      onMouseEnter={handleMouseEnter}
+      {...filterLinkProps(rest)}>
       {children}
     </Link>
   )

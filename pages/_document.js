@@ -82,10 +82,7 @@ class MyDocument extends Document {
     return (
       <Html lang={BLOG.LANG}>
         <Head>
-          <link rel='preconnect' href='https://images.unsplash.com' />
-          <link rel='dns-prefetch' href='//images.unsplash.com' />
-
-          {/* 预加载字体 */}
+          {/* 预加载字体：仅预加载站点实际使用的 solid / regular 字重，brands 字体全站未使用，不再预加载 */}
           {BLOG.FONT_AWESOME && (
             <>
               {isLocalFontAwesome && (
@@ -100,13 +97,6 @@ class MyDocument extends Document {
                   <link
                     rel='preload'
                     href='/vendor/fontawesome/webfonts/fa-regular-400.woff2'
-                    as='font'
-                    type='font/woff2'
-                    crossOrigin='anonymous'
-                  />
-                  <link
-                    rel='preload'
-                    href='/vendor/fontawesome/webfonts/fa-brands-400.woff2'
                     as='font'
                     type='font/woff2'
                     crossOrigin='anonymous'
