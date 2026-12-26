@@ -1,4 +1,5 @@
 import Comment from '@/components/Comment'
+import ImageHostPreconnect from '@/components/ImageHostPreconnect'
 import LazyImage from '@/components/LazyImage'
 import NotionIcon from '@/components/NotionIcon'
 import NotionPage from '@/components/NotionPage'
@@ -36,6 +37,7 @@ export default function ArticleDetail(props) {
 
   return (
     <div className='shadow md:hover:shadow-2xl overflow-x-auto flex-grow mx-auto w-screen md:w-full '>
+      <ImageHostPreconnect post={post} />
       <div className='overflow-y-hidden py-10 px-4 lg:pt-24 md:px-24  dark:border-gray-700 bg-white dark:bg-hexo-black-gray'>
         {showArticleInfo && (
           <header {...aosProps}>

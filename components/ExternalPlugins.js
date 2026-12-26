@@ -164,6 +164,52 @@ const ExternalPlugin = props => {
       : []
   }, [CUSTOM_EXTERNAL_JS])
 
+  // Umami 统计改为「页面 load 之后 + 空闲时段」再注入：
+  // 自建 umami 服务在弱网/国内 4G 下 TLS + 首字节常达 1~5s，
+  // 若随首屏并行加载会抢占连接与带宽，拖慢正文渲染和图片加载。
+  useEffect(() => {
+    if (!isBrowser || !UMAMI_ID || !UMAMI_HOST) {
+      return
+    }
+    let cancelled = false
+    let idleId = null
+    let timerId = null
+
+    const inject = () => {
+      if (cancelled || document.querySelector('script[data-website-id]')) {
+        return
+      }
+      const script = document.createElement('script')
+      script.async = true
+      script.defer = true
+      script.src = UMAMI_HOST
+      script.setAttribute('data-website-id', UMAMI_ID)
+      document.body.appendChild(script)
+    }
+    const schedule = () => {
+      if (window.requestIdleCallback) {
+        idleId = window.requestIdleCallback(inject, { timeout: 3000 })
+      } else {
+        timerId = window.setTimeout(inject, 1500)
+      }
+    }
+    if (document.readyState === 'complete') {
+      schedule()
+    } else {
+      window.addEventListener('load', schedule, { once: true })
+    }
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', schedule)
+      if (idleId && window.cancelIdleCallback) {
+        window.cancelIdleCallback(idleId)
+      }
+      if (timerId) {
+        window.clearTimeout(timerId)
+      }
+    }
+  }, [UMAMI_ID, UMAMI_HOST])
+
   useEffect(() => {
     if (!isBrowser) {
       return
@@ -487,10 +533,7 @@ const ExternalPlugin = props => {
         />
       )}
 
-      {/* UMAMI 统计 */}
-      {UMAMI_ID && (
-        <script async defer src={UMAMI_HOST} data-website-id={UMAMI_ID}></script>
-      )}
+      {/* UMAMI 统计：脚本在上方 useEffect 中延迟到 load 后空闲时段注入 */}
 
       {/* 谷歌统计 */}
       {ANALYTICS_GOOGLE_ID && (
