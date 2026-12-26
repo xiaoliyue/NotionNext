@@ -85,10 +85,23 @@ const SEO = props => {
   if (post?.tags && post?.tags?.length > 0) {
     keywords = post?.tags?.join(',')
   }
+  let hasExactImageSize = false
   if (meta) {
     const cleanMetaSlug = String(meta.slug || '').split('#')[0].split('?')[0]
     url = createSiteUrl(url, cleanMetaSlug) || url
     image = getAbsoluteImageUrl(meta.image || '/bg_image.jpg', LINK)
+    // 封面尺寸已探测到时输出真实宽高，不再固定写死 1200x630（与实际不符会误导分享爬虫）
+    hasExactImageSize =
+      post?.pageCoverWidth > 0 &&
+      post?.pageCoverHeight > 0 &&
+      meta.image === post?.pageCover
+    // 七牛图床防盗链拦截空 Referer（Google/社交爬虫抓 og:image 会 403），改走带 Referer 的同域代理
+    if (image && /^https?:\/\/resource\.pyqxl\.top\//i.test(image)) {
+      const proxyBase = String(LINK || url || '').replace(/\/+$/, '')
+      if (proxyBase) {
+        image = `${proxyBase}/api/og-image?url=${encodeURIComponent(image)}`
+      }
+    }
   }
   const siteMode = String(process.env.NEXT_PUBLIC_SITE_MODE || '').toLowerCase()
   const isStandaloneCommercialMode = siteMode === 'seo' || siteMode === 'starter'
@@ -252,8 +265,15 @@ const SEO = props => {
       <meta property='og:description' content={description} />
       <meta property='og:url' content={url} />
       <meta property='og:image' content={image} />
-      <meta property='og:image:width' content='1200' />
-      <meta property='og:image:height' content='630' />
+      {hasExactImageSize && (
+        <>
+          <meta property='og:image:width' content={String(post.pageCoverWidth)} />
+          <meta
+            property='og:image:height'
+            content={String(post.pageCoverHeight)}
+          />
+        </>
+      )}
       <meta property='og:image:alt' content={title} />
       <meta property='og:site_name' content={TITLE} />
       <meta property='og:type' content={type} />

@@ -1,8 +1,12 @@
 import { BeiAnGongAn } from '@/components/BeiAnGongAn'
 import DarkModeButton from '@/components/DarkModeButton'
 import { siteConfig } from '@/lib/config'
+import { useRouter } from 'next/router'
 
 const Footer = ({ title }) => {
+  const router = useRouter()
+  // 仅首页保留站点名为 h1，文章页 h1 留给文章标题，避免页脚重复占用 h1
+  const SiteTitleTag = router?.pathname === '/' ? 'h1' : 'div'
   const d = new Date()
   const currentYear = d.getFullYear()
   const since = siteConfig('SINCE')
@@ -40,7 +44,7 @@ const Footer = ({ title }) => {
           <span className='px-1 busuanzi_value_site_uv'> </span>{' '}
         </span>
         <br />
-        <h1>{title}</h1>
+        <SiteTitleTag>{title}</SiteTitleTag>
         <span className='text-xs font-serif  text-gray-500 dark:text-gray-300 '>
           Powered by{' '}
           <a
