@@ -346,6 +346,11 @@ const nextConfig = {
           source: '/rss/feed.json',
           destination: '/api/rss?format=json'
         },
+        // llms.txt：面向大模型的 Markdown 站点索引
+        {
+          source: '/llms.txt',
+          destination: '/api/llms'
+        },
         // 伪静态重写
         {
           source: '/:path*.html',
