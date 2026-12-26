@@ -2,6 +2,8 @@ import * as React from 'react'
 
 import Katex from '@/components/KatexReact'
 import { getBlockTitle } from 'notion-utils'
+// 仅公式组件按需加载 KaTeX 样式，避免无公式页面也下载 katex.min.css
+import 'katex/dist/katex.min.css'
 
 const katexSettings = {
   throwOnError: false,

@@ -48,6 +48,8 @@ export default function ArticleDetail(props) {
                   <LazyImage
                     alt={post.title}
                     src={post?.pageCover}
+                    width={post?.pageCoverWidth}
+                    height={post?.pageCoverHeight}
                     className='object-center w-full'
                   />
                 </div>

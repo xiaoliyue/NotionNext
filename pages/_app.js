@@ -24,12 +24,19 @@ import BLOG from '@/blog.config'
 import ExternalPlugins from '@/components/ExternalPlugins'
 import PWAInstaller from '@/components/PWAInstaller'
 import SEO from '@/components/SEO'
-import { zhCN } from '@clerk/localizations'
 import dynamic from 'next/dynamic'
-// import { ClerkProvider } from '@clerk/nextjs'
-const ClerkProvider = dynamic(() =>
-  import('@clerk/nextjs').then(m => m.ClerkProvider)
-)
+// Clerk 仅在配置了 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY 时才会渲染；
+// 这里把 Provider 与 zhCN 语言包都放进同一个动态 chunk，避免未启用 Clerk 的站点把
+// @clerk/localizations（约 76KB raw / 16KB gzip）打进 _app 首屏包。
+const ClerkProvider = dynamic(async () => {
+  const [{ ClerkProvider: BaseClerkProvider }, { zhCN }] = await Promise.all([
+    import('@clerk/nextjs'),
+    import('@clerk/localizations')
+  ])
+  return function ClerkProviderLocalized({ children }) {
+    return <BaseClerkProvider localization={zhCN}>{children}</BaseClerkProvider>
+  }
+})
 const AppErrorBoundary = ErrorHandler.createErrorBoundary(
   <div style={{ padding: '2rem', textAlign: 'center', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
     <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Something went wrong</h1>
@@ -127,7 +134,7 @@ const MyApp = ({ Component, pageProps }) => {
     <>
       {showMatrixBar && !isCustomCommercialShell && <TanglyMatrixBar />}
       {shouldWrapClerk ? (
-        <ClerkProvider localization={zhCN}>{content}</ClerkProvider>
+        <ClerkProvider>{content}</ClerkProvider>
       ) : (
         content
       )}

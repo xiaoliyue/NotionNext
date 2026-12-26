@@ -6,7 +6,9 @@ module.exports = {
     './pages/**/*.js',
     './components/**/*.js',
     './layouts/**/*.js',
-    './themes/**/*.js'
+    // 仅扫描当前启用的 next 主题与 themes 根目录共享组件，避免把其余主题的类名打进主 CSS
+    './themes/next/**/*.js',
+    './themes/*.js'
   ],
   darkMode: BLOG.APPEARANCE === 'class' ? 'media' : 'class', // or 'media' or 'class'
   theme: {

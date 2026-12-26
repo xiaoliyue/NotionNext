@@ -4,7 +4,6 @@ import NotionEmbed from '@/components/NotionEmbed'
 import NotionLink from '@/components/NotionLink'
 import { isBrowser, loadExternalResource } from '@/lib/utils'
 import mediumZoom from '@fisch0920/medium-zoom'
-import 'katex/dist/katex.min.css'
 import dynamic from 'next/dynamic'
 import { useEffect, useId, useRef } from 'react'
 import { NotionRenderer } from 'react-notion-x'
@@ -171,11 +170,19 @@ const NotionPage = ({ post, className }) => {
   // const cleanBlockMap = cleanBlocksWithWarn(post?.blockMap);
   // console.log('NotionPage render with post:', post);
 
+  // 图片预留高度：react-notion-x 的图片块没有内联宽高，图片加载前 figure 高度为 0，
+  // 加载后撑开正文会造成明显 CLS。这里按 Notion 返回的 block_aspect_ratio 给容器
+  // 预设 aspect-ratio，SSR 即输出，图片到达时不再产生布局偏移。
+  const imageAspectCss = buildImageAspectCss(post?.blockMap)
+
   return (
     <div
       id='notion-article'
       ref={articleRef}
       className={`mx-auto overflow-hidden ${className || ''}`}>
+      {imageAspectCss && (
+        <style dangerouslySetInnerHTML={{ __html: imageAspectCss }} />
+      )}
       <NotionRenderer
         recordMap={post?.blockMap}
         mapPageUrl={mapPageUrl}
@@ -206,6 +213,30 @@ const hasCodeBlock = blockMap => {
   return Object.values(blocks).some(
     item => item?.value?.type === 'code'
   )
+}
+
+/**
+ * 根据图片块的 block_aspect_ratio（height / width）生成预留高度样式。
+ * 选择器与 react-notion-x 渲染出的 figure 类名一致：notion-block-<去掉连字符的 blockId>。
+ */
+const buildImageAspectCss = blockMap => {
+  const blocks = blockMap?.block
+  if (!blocks) return ''
+  const rules = []
+  Object.entries(blocks).forEach(([id, item]) => {
+    const block = item?.value || item
+    if (!block || block.type !== 'image') return
+    const ratio = Number(block?.format?.block_aspect_ratio)
+    if (!Number.isFinite(ratio) || ratio <= 0) return
+    const blockId = String(block.id || id).replace(/-/g, '')
+    if (!blockId) return
+    const selector = `.notion-block-${blockId}>div:first-child`
+    rules.push(
+      `${selector}{aspect-ratio:1/${ratio}}`,
+      `${selector}>img{width:100%;height:100%;object-fit:cover}`
+    )
+  })
+  return rules.join('')
 }
 
 /**
